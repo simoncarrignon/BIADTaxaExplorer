@@ -228,7 +228,7 @@ build_analysis_status_ui <- function(result, stale) {
   metrics <- metrics_grid(
     metric_chip("Method", result$summary$analysis_method, "chart-line"),
     metric_chip("Used polygons", result$summary$polygon_count, "draw-polygon"),
-    metric_chip("Phases", result$summary$phase_count, "clock"),
+    metric_chip("Spatio-temporal units", result$summary$phase_count, "clock"),
     metric_chip("Taxon groups", result$summary$taxon_group_count, "tags"),
     metric_chip("Records analysed", format(result$summary$records, big.mark = ","), "list-check")
   )

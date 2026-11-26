@@ -101,7 +101,7 @@ plotTaxonGroupLegend <- function(dataset) {
   )
 }
 
-countTotal <- function(dataset, count_column) {
+countTotal <- function(dataset, count_column, log_scale = FALSE) {
   counts <- tapply(
     dataset[[count_column]],
     list(dataset$new_periods, dataset$new_area),
@@ -119,6 +119,124 @@ countTotal <- function(dataset, count_column) {
   area_ids <- colnames(counts)
   area_colors <- palette.colors(max(length(area_ids), 1), "Pastel 1", recycle = TRUE)
   x_positions <- seq_len(nrow(counts))
+  plot_values <- counts
+  y_ticks <- NULL
+  y_labels <- NULL
+
+  if (isTRUE(log_scale)) {
+    max_count <- suppressWarnings(max(counts, na.rm = TRUE))
+    if (!is.finite(max_count) || max_count < 0) {
+      max_count <- 1
+    }
+
+    plot_values <- log1p(counts)
+    raw_ticks <- if (max_count <= 10) {
+      seq.int(0, max(1, floor(max_count)))
+    } else {
+      c(0, 10^(0:floor(log10(max_count))))
+    }
+    raw_ticks <- raw_ticks[raw_ticks >= 0 & raw_ticks <= max_count]
+    if (!length(raw_ticks)) {
+      raw_ticks <- 0
+    }
+    y_ticks <- log1p(raw_ticks)
+    y_labels <- format(raw_ticks, trim = TRUE, scientific = FALSE, big.mark = ",")
+    y_range <- c(0, max(log1p(max_count) * 1.03, 1))
+  } else {
+    y_range <- range(plot_values, na.rm = TRUE)
+
+    if (!all(is.finite(y_range))) {
+      y_range <- c(0, 1)
+    }
+    if (diff(y_range) == 0) {
+      y_range <- c(0, y_range[2] + 1)
+    }
+  }
+
+  plot(
+    x_positions,
+    plot_values[, 1],
+    type = "n",
+    xlab = "",
+    ylab = count_column,
+    xaxt = "n",
+    yaxt = if (isTRUE(log_scale)) "n" else "s",
+    ylim = y_range,
+    main = "Raw counts by period",
+    col.main = "#0f172a",
+    bty = "l"
+  )
+
+  if (isTRUE(log_scale)) {
+    abline(h = y_ticks, col = "#e2e8f0", lty = 1)
+    axis(2, at = y_ticks, labels = y_labels, las = 1)
+  } else {
+    grid(nx = NA, ny = NULL, col = "#e2e8f0", lty = 1)
+  }
+  box(bty = "l", col = "#94a3b8")
+
+  for (column_index in seq_len(ncol(plot_values))) {
+    lines(
+      x_positions,
+      plot_values[, column_index],
+      type = "o",
+      lwd = 2.5,
+      pch = 16,
+      col = area_colors[column_index]
+    )
+  }
+
+  axis(1, at = x_positions, labels = rownames(counts), las = 2)
+  clear_plot_legend(
+    "topright",
+    labels = paste("Area", area_ids),
+    col = area_colors,
+    lwd = 2.5,
+    pch = 16,
+    cex = 1.08
+  )
+}
+
+phaseAvailability <- function(phase_assignments, period_levels = NULL) {
+  if (is.null(phase_assignments) || !nrow(phase_assignments)) {
+    empty_plot_message("No phase assignments available for the selected configuration.")
+    return(invisible(NULL))
+  }
+
+  time_bin <- as.character(phase_assignments[["Time bin"]])
+  area_id <- phase_assignments[["Polygon ID"]]
+  valid <- !is.na(time_bin) & !is.na(area_id)
+
+  if (!any(valid)) {
+    empty_plot_message("No phase assignments available for the selected configuration.")
+    return(invisible(NULL))
+  }
+
+  time_bin <- time_bin[valid]
+  area_id <- area_id[valid]
+
+  if (!is.null(period_levels) && length(period_levels)) {
+    bin_levels <- c(intersect(period_levels, unique(time_bin)), setdiff(unique(time_bin), period_levels))
+  } else {
+    bin_levels <- unique(time_bin)
+  }
+  area_levels <- sort(unique(area_id))
+
+  counts <- table(
+    factor(time_bin, levels = bin_levels),
+    factor(area_id, levels = area_levels)
+  )
+  counts <- as.matrix(counts)
+  counts <- counts[rowSums(counts) > 0, , drop = FALSE]
+
+  if (!nrow(counts) || !ncol(counts)) {
+    empty_plot_message("No phase assignments available for the selected configuration.")
+    return(invisible(NULL))
+  }
+
+  area_ids <- colnames(counts)
+  area_colors <- palette.colors(max(length(area_ids), 1), "Pastel 1", recycle = TRUE)
+  x_positions <- seq_len(nrow(counts))
   y_range <- range(counts, na.rm = TRUE)
 
   if (!all(is.finite(y_range))) {
@@ -127,21 +245,26 @@ countTotal <- function(dataset, count_column) {
   if (diff(y_range) == 0) {
     y_range <- c(0, y_range[2] + 1)
   }
+  y_range <- c(0, y_range[2])
 
   plot(
     x_positions,
     counts[, 1],
     type = "n",
     xlab = "",
-    ylab = count_column,
+    ylab = "Phase assignments",
     xaxt = "n",
+    yaxt = "n",
     ylim = y_range,
-    main = "Raw counts by period",
+    main = "Phases available by period",
     col.main = "#0f172a",
     bty = "l"
   )
   grid(nx = NA, ny = NULL, col = "#e2e8f0", lty = 1)
   box(bty = "l", col = "#94a3b8")
+  axis_values <- pretty(c(0, y_range[2]))
+  axis_values <- axis_values[axis_values >= 0 & axis_values == round(axis_values)]
+  axis(2, at = axis_values, las = 1)
 
   for (column_index in seq_len(ncol(counts))) {
     lines(

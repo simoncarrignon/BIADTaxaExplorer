@@ -991,7 +991,17 @@ server <- function(input, output, session) {
   output$plot1 <- renderPlot({
     result <- analysis_result()
     shiny::validate(shiny::need(!is.null(result), "Run analysis to view raw counts."))
-    countTotal(result$subregions, result$count_column)
+    countTotal(
+      result$subregions,
+      result$count_column,
+      log_scale = isTRUE(input$plot1_log_scale)
+    )
+  })
+
+  output$plot_phase_availability <- renderPlot({
+    result <- analysis_result()
+    shiny::validate(shiny::need(!is.null(result), "Run analysis to view phase availability."))
+    phaseAvailability(result$phase_assignments, result$period_levels)
   })
 
   output$plot2 <- renderPlot({

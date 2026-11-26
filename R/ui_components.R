@@ -578,12 +578,18 @@ app_ui <- function() {
               full_screen = TRUE,
               bslib::nav_panel(
                 "Overview",
-                uiOutput("analysis_overview")
-              ),
-              bslib::nav_panel(
-                "Raw counts",
+                uiOutput("analysis_overview"),
                 shinycssloaders::withSpinner(plotOutput("plot1", height = "360px"), type = 8, color = "#2f5d5a", size = 0.7),
-                tags$p(class = "plot-caption", "Total counts per period for each selected polygon.")
+                div(
+                  class = "plot-caption-row",
+                  tags$p(class = "plot-caption", "Total counts per period for each selected polygon."),
+                  div(
+                    class = "plot-log-toggle",
+                    checkboxInput("plot1_log_scale", "Log scale", FALSE)
+                  )
+                ),
+                shinycssloaders::withSpinner(plotOutput("plot_phase_availability", height = "360px"), type = 8, color = "#2f5d5a", size = 0.7),
+                tags$p(class = "plot-caption", "Number of phases available per period for each selected polygon.")
               ),
               bslib::nav_panel(
                 "Composition",

@@ -805,6 +805,46 @@ body {
   color: var(--muted);
 }
 
+.plot-caption-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.6rem;
+  margin-top: 0.45rem;
+}
+
+.plot-caption-row .plot-caption {
+  margin: 0;
+}
+
+.plot-log-toggle {
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+.plot-log-toggle .form-group,
+.plot-log-toggle .checkbox {
+  width: auto;
+  min-height: 0;
+  margin: 0;
+}
+
+.plot-log-toggle .checkbox label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.plot-log-toggle input[type="checkbox"] {
+  width: 0.8rem;
+  height: 0.8rem;
+  margin: 0;
+}
+
 .empty-state {
   display: flex;
   flex-direction: column;
